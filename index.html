@@ -5,42 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Live or latest video</title>
   <style>
-  html, body {
-    height: 100%;
-    margin: 0;
-  }
-  body {
-    display: flex;
-    flex-direction: column;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: #000;
-    color: #fff;
-  }
-  main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  #status {
-    margin: 0;
-    padding: 10px 16px;
-    font-weight: 600;
-  }
-  .player-wrap {
-    flex: 1;
-    position: relative;
-    min-height: 0;
-    background: #000;
-  }
-  .player-wrap iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-  }
-</style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #000;
+      color: #fff;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    #status {
+      margin: 0;
+      padding: 10px 16px;
+      font-weight: 600;
+    }
+    .player-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      background: #000;
+    }
+    .player-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  </style>
 </head>
 <body>
   <main>
@@ -49,8 +49,8 @@
   </main>
 
 <script>
-const API_KEY    = "YOUR_RESTRICTED_API_KEY";
-const CHANNEL_ID = "THEIR_CHANNEL_ID";   // starts with UC
+const API_KEY    = "AIzaSyDiGoKvjp7Uac8uk84hbOErgbxqEaFRhoM";
+const CHANNEL_ID = "UC2MGuhIaOP6YLpUx106kTQw";
 const CACHE_MIN  = 5;
 const CACHE_KEY  = "yt_live_or_latest";
 
@@ -71,7 +71,7 @@ function render({ videoId, isLive }) {
   embed(`https://www.youtube.com/embed/${videoId}` + (isLive ? "?autoplay=1&mute=1" : ""));
 }
 
-// Zero-quota fallback: embeds their uploads playlist, which starts on the newest video
+// zero-quota fallback: embeds their uploads playlist, which starts on the newest video
 function renderFallback() {
   statusEl.textContent = "Latest videos";
   embed(`https://www.youtube.com/embed/videoseries?list=UU${CHANNEL_ID.slice(2)}`);
@@ -110,7 +110,7 @@ async function getLiveOrLatest() {
   if (!vidRes.ok) throw new Error("videos " + vidRes.status);
   const vids = await vidRes.json();
 
-  // Keep newest-first order, and only embeddable, public videos
+  // keep newest-first order, and only embeddable, public videos
   const byId = Object.fromEntries((vids.items || []).map(v => [v.id, v]));
   const playable = ids
     .map(id => byId[id])
