@@ -73,7 +73,7 @@ function render({ videoId, isLive }) {
 
 // zero-quota fallback: embeds their uploads playlist, which starts on the newest video
 function renderFallback() {
-  statusEl.textContent = "Latest videos";
+  statusEl.textContent = "Latest video";
   embed(`https://www.youtube.com/embed/videoseries?list=UU${CHANNEL_ID.slice(2)}`);
 }
 
