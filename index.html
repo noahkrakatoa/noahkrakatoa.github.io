@@ -78,7 +78,7 @@ function embed(src) {
 }
 
 function render({ videoId, isLive }) {
-  statusEl.textContent = isLive ? "🔴 Live now" : "Latest video";
+  statusEl.textContent = isLive ? "Live now" : "Latest video";
   embed(`https://www.youtube.com/embed/${videoId}` + (isLive ? "?autoplay=1&mute=1" : ""));
 }
 
