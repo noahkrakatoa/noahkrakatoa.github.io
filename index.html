@@ -1,9 +1,53 @@
-<div id="player"></div>
-<p id="status">Loading…</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live or latest video</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #fff;
+      color: #111;
+    }
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    #status {
+      margin: 0 0 12px;
+      font-weight: 600;
+    }
+    /* Responsive 16:9 player */
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+    .player-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #121212; color: #eee; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="status">Loading…</p>
+    <div class="player-wrap" id="player"></div>
+  </main>
 
 <script>
-const API_KEY    = "AIzaSyDiGoKvjp7Uac8uk84hbOErgbxqEaFRhoM";
-const CHANNEL_ID = "UC2MGuhIaOP6YLpUx106kTQw";
+const API_KEY    = "YOUR_RESTRICTED_API_KEY";
+const CHANNEL_ID = "THEIR_CHANNEL_ID";   // starts with UC
 const CACHE_MIN  = 5;
 const CACHE_KEY  = "yt_live_or_latest";
 
@@ -12,8 +56,11 @@ const statusEl = document.getElementById("status");
 
 function embed(src) {
   playerEl.innerHTML =
-    `<iframe width="560" height="315" src="${src}"
-      allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+    `<iframe src="${src}"
+      title="YouTube video player"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowfullscreen></iframe>`;
 }
 
 function render({ videoId, isLive }) {
@@ -21,7 +68,7 @@ function render({ videoId, isLive }) {
   embed(`https://www.youtube.com/embed/${videoId}` + (isLive ? "?autoplay=1&mute=1" : ""));
 }
 
-// zero-quota fallback: embeds their uploads playlist, which starts on the newest video
+// Zero-quota fallback: embeds their uploads playlist, which starts on the newest video
 function renderFallback() {
   statusEl.textContent = "Latest videos";
   embed(`https://www.youtube.com/embed/videoseries?list=UU${CHANNEL_ID.slice(2)}`);
@@ -46,24 +93,33 @@ async function getLiveOrLatest() {
 
   // 1 unit: newest uploads, newest first
   const listRes = await fetch(
-    `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=5&playlistId=${uploads}&key=${API_KEY}`
+    `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=10&playlistId=${uploads}&key=${API_KEY}`
   );
   if (!listRes.ok) throw new Error("playlistItems " + listRes.status);
   const list = await listRes.json();
   const ids = (list.items || []).map(i => i.contentDetails.videoId);
   if (!ids.length) throw new Error("no videos");
 
-  // 1 unit: find out whether any of them is live right now
+  // 1 unit: snippet + status (includes the embeddable flag)
   const vidRes = await fetch(
-    `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ids.join(",")}&key=${API_KEY}`
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id=${ids.join(",")}&key=${API_KEY}`
   );
   if (!vidRes.ok) throw new Error("videos " + vidRes.status);
   const vids = await vidRes.json();
-  const live = (vids.items || []).find(v => v.snippet.liveBroadcastContent === "live");
 
-  return live
-    ? { videoId: live.id, isLive: true }
-    : { videoId: ids[0], isLive: false };   // newest upload
+  // Keep newest-first order, and only embeddable, public videos
+  const byId = Object.fromEntries((vids.items || []).map(v => [v.id, v]));
+  const playable = ids
+    .map(id => byId[id])
+    .filter(v => v && v.status.embeddable && v.status.privacyStatus === "public");
+
+  const live = playable.find(v => v.snippet.liveBroadcastContent === "live");
+  if (live) return { videoId: live.id, isLive: true };
+
+  const latest = playable.find(v => v.snippet.liveBroadcastContent === "none");
+  if (latest) return { videoId: latest.id, isLive: false };
+
+  throw new Error("no embeddable videos");
 }
 
 (async function init() {
@@ -72,6 +128,7 @@ async function getLiveOrLatest() {
 
   try {
     const result = await getLiveOrLatest();
+    console.log("Chosen video:", result);
     writeCache(result);
     render(result);
   } catch (e) {
@@ -80,3 +137,5 @@ async function getLiveOrLatest() {
   }
 })();
 </script>
+</body>
+</html>
