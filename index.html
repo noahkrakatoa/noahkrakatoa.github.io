@@ -1,7 +1,84 @@
-<iframe
-  width="560" height="315"
-  src="https://www.youtube.com/embed/live_stream?channel=UC2MGuhIaOP6YLpUx106kTQw"
-  title="Live stream"
-  allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
-  allowfullscreen>
-</iframe>
+<div id="player"></div>
+<p id="status">Checking live status…</p>
+
+<script>
+const API_KEY    = "AIzaSyDiGoKvjp7Uac8uk84hbOErgbxqEaFRhoM";
+const CHANNEL_ID = "UC2MGuhIaOP6YLpUx106kTQw";
+const CACHE_MIN  = 5;                          // how long to cache the result
+const CACHE_KEY  = "yt_live_cache";
+
+const playerEl = document.getElementById("player");
+const statusEl = document.getElementById("status");
+
+function showVideo(videoId) {
+  statusEl.textContent = "";
+  playerEl.innerHTML =
+    `<iframe width="560" height="315"
+      src="https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1"
+      allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+}
+
+// zero-quota fallback: youtube resolves the live stream itself
+function showChannelEmbed() {
+  statusEl.textContent = "";
+  playerEl.innerHTML =
+    `<iframe width="560" height="315"
+      src="https://www.youtube.com/embed/live_stream?channel=${CHANNEL_ID}"
+      allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+}
+
+function render(result) {
+  if (result.videoId) showVideo(result.videoId);
+  else statusEl.textContent = "Not live right now.";
+}
+
+function readCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (c && Date.now() - c.time < CACHE_MIN * 60 * 1000) return c.result;
+  } catch (e) {}
+  return null;
+}
+
+function writeCache(result) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), result }));
+  } catch (e) {}
+}
+
+async function checkLive() {
+  // uploads playlist ID is the channel ID with "UC" swapped for "UU" (1 unit)
+  const uploads = "UU" + CHANNEL_ID.slice(2);
+  const listRes = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=5&playlistId=${uploads}&key=${API_KEY}`
+  );
+  if (!listRes.ok) throw new Error("playlistItems " + listRes.status);
+  const list = await listRes.json();
+  const ids = (list.items || []).map(i => i.contentDetails.videoId);
+  if (!ids.length) return { videoId: null };
+
+  // check which of the recent videos is live (1 unit)
+  const vidRes = await fetch(
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ids.join(",")}&key=${API_KEY}`
+  );
+  if (!vidRes.ok) throw new Error("videos " + vidRes.status);
+  const vids = await vidRes.json();
+  const live = (vids.items || []).find(v => v.snippet.liveBroadcastContent === "live");
+  return { videoId: live ? live.id : null };
+}
+
+(async function init() {
+  const cached = readCache();
+  if (cached) return render(cached);
+
+  try {
+    const result = await checkLive();
+    writeCache(result);
+    render(result);
+  } catch (e) {
+    // quota exhausted or API error: fall back to the no-quota embed
+    console.warn("YouTube API failed, using fallback embed:", e);
+    showChannelEmbed();
+  }
+})();
+</script>
