@@ -1,4 +1,4 @@
-# noahkrakatoa.github.io
-This project will be a site that shows live rock climbing competitions to provide fans with an easy way to access current events.
-For the MVP, the published site will display lives from the World Climbing YouTube channel.
-In future versions, there will be many different channels displaying as well as historical data about the competitions.
+**Climbing Competition Access Hub**
+The Problem: live climbing competitions are hard to locate
+How It Works: the site displays the live competitions from the World Climbing Series, or the latest video from their YouTube channel.
+How To Access: go to noahkrakatoa.github.io.
