@@ -78,13 +78,13 @@ function embed(src) {
 }
 
 function render({ videoId, isLive }) {
-  statusEl.textContent = isLive ? "Live now" : "Latest video";
+  statusEl.textContent = isLive ? "World Climbing's current live" : "World Climbing's latest video";
   embed(`https://www.youtube.com/embed/${videoId}` + (isLive ? "?autoplay=1&mute=1" : ""));
 }
 
 // zero-quota fallback: embeds their uploads playlist, which starts on the newest video
 function renderFallback() {
-  statusEl.textContent = "Latest videos";
+  statusEl.textContent = "World Climbing's latest video";
   embed(`https://www.youtube.com/embed/videoseries?list=UU${CHANNEL_ID.slice(2)}`);
 }
 
