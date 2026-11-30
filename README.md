@@ -1,4 +1,4 @@
 # noahkrakatoa.github.io
-This project will be a site that shows live bouldering competitions to provide rock climbers with an easy way to access current events.
-For the MVP, this published site will display YouTube lives from certain channels, as well as basic bouldering information.
-In future versions, there will be many pages for competitions and their corresponding historical data.
+This project will be a site that shows live rock climbing competitions to provide fans with an easy way to access current events.
+For the MVP, the published site will display lives from the World Climbing YouTube channel, as well as basic bouldering information.
+In future versions, there will be many different channels displaying as well as historical data about the competitions.
