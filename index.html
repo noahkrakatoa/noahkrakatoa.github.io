@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Live or latest video</title>
+  <title>live or latest video</title>
   <style>
     html, body {
       height: 100%;
@@ -18,13 +18,7 @@
       color: #fff;
     }
 
-    #status {
-      margin: 0;
-      padding: 10px 16px;
-      font-weight: 600;
-    }
-
-    /* takes all remaining space and centers the player inside it */
+    /* takes the whole window and centers the player box inside it */
     .stage {
       flex: 1;
       display: flex;
@@ -33,14 +27,31 @@
       min-height: 0;
     }
 
-    .player-wrap {
+    .player-box {
       position: relative;
-      width: 80%;
-      height: 80%;
+      width: 85%;
+      height: 85%;
+    }
+
+    /* the label sits just above the top-left corner of the player box */
+    #status {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin: 0;
+      padding-bottom: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    #player {
+      position: relative;
+      width: 100%;
+      height: 100%;
       background: #000;
     }
 
-    .player-wrap iframe {
+    #player iframe {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -50,11 +61,12 @@
   </style>
 </head>
 <body>
-  <p id="status">Loading…</p>
-
-  <!-- the script inserts the youtube iframe into #player -->
   <div class="stage">
-    <div class="player-wrap" id="player"></div>
+    <div class="player-box">
+      <p id="status">Loading…</p>
+      <!-- script inserts the youtube iframe into #player -->
+      <div id="player"></div>
+    </div>
   </div>
 
 <script>
@@ -78,17 +90,16 @@ function embed(src) {
 }
 
 function render({ videoId, isLive }) {
-  statusEl.textContent = isLive ? "World Climbing's current live" : "World Climbing's latest video";
+  statusEl.textContent = isLive ? "World Climbing is live now!" : "World Climbing's latest video";
   embed(`https://www.youtube.com/embed/${videoId}` + (isLive ? "?autoplay=1&mute=1" : ""));
 }
 
-// zero-quota fallback: embeds their uploads playlist, which starts on the newest video
+// if the script exceeds the API quota, it shows their uploads playlist
 function renderFallback() {
-  statusEl.textContent = "World Climbing's latest video";
+  statusEl.textContent = "World Climbing's latest videos";
   embed(`https://www.youtube.com/embed/videoseries?list=UU${CHANNEL_ID.slice(2)}`);
 }
 
-// returns the saved result if it's still fresh, otherwise null
 function readCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -103,7 +114,7 @@ function writeCache(result) {
   } catch (e) {}
 }
 
-// finds the live stream, or else the newest playable video
+// finds live stream or else the newest playable video
 async function getLiveOrLatest() {
   const uploads = "UU" + CHANNEL_ID.slice(2);
 
@@ -141,11 +152,11 @@ async function getLiveOrLatest() {
 
   try {
     const result = await getLiveOrLatest();
-    console.log("Chosen video:", result);
+    console.log("chosen video:", result);
     writeCache(result);
     render(result);
   } catch (e) {
-    console.warn("YouTube API failed, using fallback:", e);
+    console.warn("youtube API failed, using fallback:", e);
     renderFallback();
   }
 })();
